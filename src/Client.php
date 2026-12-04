@@ -53,11 +53,11 @@ class Client
      */
     protected $_globalServers = array();
 
-    /**
-     * Соединения с глобальным сервером
-     * @var resource
-     */
+    /** @var array<int, resource>|null */
     protected $_globalConnections = null;
+
+    /** @var array<int, int> */
+    protected array $_pingTimers = [];
 
     /**
      * Кэш
@@ -90,6 +90,7 @@ class Client
         }
 
         if (!isset($this->_globalConnections[$offset]) || !is_resource($this->_globalConnections[$offset]) || feof($this->_globalConnections[$offset])) {
+            $this->closeConnection($offset);
             $connection = stream_socket_client("tcp://{$this->_globalServers[$offset]}", $code, $msg, $this->timeout);
             if (!$connection) {
                 throw new \Exception($msg);
@@ -104,10 +105,45 @@ class Client
                         \localzet\Timer::del($timer_id);
                     }
                 }, array($connection));
+                $this->_pingTimers[$offset] = $timer_id;
             }
             $this->_globalConnections[$offset] = $connection;
         }
         return $this->_globalConnections[$offset];
+    }
+
+    public function close(): void
+    {
+        $offsets = array_unique(array_merge(
+            array_keys($this->_globalConnections ?? []),
+            array_keys($this->_pingTimers),
+        ));
+
+        foreach ($offsets as $offset) {
+            $this->closeConnection((int)$offset);
+        }
+
+        $this->_globalConnections = [];
+        $this->_pingTimers = [];
+    }
+
+    public function __destruct()
+    {
+        $this->close();
+    }
+
+    private function closeConnection(int $offset): void
+    {
+        if (isset($this->_pingTimers[$offset]) && class_exists(\localzet\Timer::class, false)) {
+            \localzet\Timer::del($this->_pingTimers[$offset]);
+        }
+        unset($this->_pingTimers[$offset]);
+
+        $connection = $this->_globalConnections[$offset] ?? null;
+        if (is_resource($connection)) {
+            @fclose($connection);
+        }
+        unset($this->_globalConnections[$offset]);
     }
 
     /**
