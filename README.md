@@ -56,6 +56,10 @@ $storage->set('greeting', 'hello');
 $greeting = $storage->get('greeting');
 ```
 
+`Client` uses blocking PHP stream I/O. Connection, frame writes and reads can hold the calling thread while waiting on the network; the default socket timeout is five seconds per stream operation, and a frame assembled through partial reads or writes can take longer. Do not call it from a Localzet Server event-loop callback. Run synchronous storage access in a separate process or use an asynchronous client implementation.
+
+Call `$storage->close()` when the client is no longer needed. Its destructor also closes open sockets and removes Localzet Server ping timers.
+
 Both sides must use the same compatible Server 7 framing. By default, PHP serialized payloads contain only scalars and acyclic arrays; only enable the constructor opt-in when every peer is trusted.
 
 ## Development checks

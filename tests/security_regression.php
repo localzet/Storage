@@ -360,6 +360,31 @@ if (!($trustedResponse['nested'] instanceof StorageWakeupProbe)) {
     throw new RuntimeException('Storage client trusted-network opt-in must preserve object responses.');
 }
 
+$cleanupClient = new Client('127.0.0.1:8008');
+$connectionsProperty = new ReflectionProperty(Client::class, '_globalConnections');
+$pingTimersProperty = new ReflectionProperty(Client::class, '_pingTimers');
+$timerCountBefore = \localzet\Timer::getAll()['count'];
+$cleanupPair = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+$cleanupTimer = \localzet\Timer::add(3600, static function (): void {});
+$connectionsProperty->setValue($cleanupClient, [0 => $cleanupPair[0]]);
+$pingTimersProperty->setValue($cleanupClient, [0 => $cleanupTimer]);
+$cleanupClient->close();
+if (is_resource($cleanupPair[0]) || \localzet\Timer::getAll()['count'] !== $timerCountBefore) {
+    throw new RuntimeException('Closing Storage client must release sockets and ping timers.');
+}
+fclose($cleanupPair[1]);
+
+$destructClient = new Client('127.0.0.1:8008');
+$destructPair = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+$destructTimer = \localzet\Timer::add(3600, static function (): void {});
+$connectionsProperty->setValue($destructClient, [0 => $destructPair[0]]);
+$pingTimersProperty->setValue($destructClient, [0 => $destructTimer]);
+unset($destructClient);
+if (is_resource($destructPair[0]) || \localzet\Timer::getAll()['count'] !== $timerCountBefore) {
+    throw new RuntimeException('Destroying Storage client must release sockets and ping timers.');
+}
+fclose($destructPair[1]);
+
 fclose($clientSocket);
 fclose($serverSocket);
 echo "Storage serialization and frame regressions passed.\n";
