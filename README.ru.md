@@ -32,13 +32,15 @@ composer require localzet/storage:^2.0
 
 ## Быстрый запуск
 
-Запустите сервер хранилища в отдельном CLI-процессе:
+Сохраните каждый пример ниже отдельным PHP-файлом рядом с каталогом Composer `vendor/`. Запустите сервер хранилища в отдельном CLI-процессе:
 
 ```php
 <?php
 
 use localzet\Server;
 use localzet\Storage\Server as StorageServer;
+
+require __DIR__ . '/vendor/autoload.php';
 
 new StorageServer('127.0.0.1', 8008);
 Server::runAll();
@@ -50,6 +52,8 @@ Server::runAll();
 <?php
 
 use localzet\Storage\Client;
+
+require __DIR__ . '/vendor/autoload.php';
 
 $storage = new Client('127.0.0.1:8008');
 $storage->set('greeting', 'hello');
