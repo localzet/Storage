@@ -32,13 +32,15 @@ The package is not published on Packagist yet; Composer resolves the stable `2.x
 
 ## Quick start
 
-Run the storage server as a separate CLI process:
+Save each example below as a separate PHP file next to the Composer `vendor/` directory. Run the storage server as a separate CLI process:
 
 ```php
 <?php
 
 use localzet\Server;
 use localzet\Storage\Server as StorageServer;
+
+require __DIR__ . '/vendor/autoload.php';
 
 new StorageServer('127.0.0.1', 8008);
 Server::runAll();
@@ -50,6 +52,8 @@ Connect from an application process:
 <?php
 
 use localzet\Storage\Client;
+
+require __DIR__ . '/vendor/autoload.php';
 
 $storage = new Client('127.0.0.1:8008');
 $storage->set('greeting', 'hello');
